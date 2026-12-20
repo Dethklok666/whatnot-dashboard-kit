@@ -272,6 +272,7 @@
     <h2 class="gc-h2">Steuern und Gewinn {{STEUERJAHR}}</h2>
     <p class="gc-note">Schätzung aus Whatnot-Verkäufen, <span data-draw="t-nausgang" data-source="ausgang">—</span> eigenen Ausgangsrechnungen und den <span data-draw="t-nbelege" data-source="tax_kpi" data-field="belege" data-row="0">—</span> Belegen im Ordner „belege“. {{UST_SATZ}} Keine Steuerberatung, bitte vor der Voranmeldung vom Steuerberater prüfen lassen.</p>
     <div class="gc-tiles is-compact">
+      <div class="gc-card"><div class="gc-label">Einnahmen gesamt {{STEUERJAHR}}</div><div class="gc-big" data-draw="t-ein" data-source="tax_kpi" data-field="einnahmen_brutto" data-row="0">—</div><div class="gc-sub">netto <span data-draw="t-ein-netto" data-source="tax_kpi" data-field="einnahmen_netto" data-row="0">—</span> · Whatnot <span data-draw="t-ein-wn" data-source="tax_kpi" data-field="revenue_whatnot" data-row="0">—</span> · eigene Rechnungen &amp; Messe <span data-draw="t-ein-dir" data-source="tax_kpi" data-field="revenue_direct" data-row="0">—</span> · Trinkgeld <span data-draw="t-ein-tip" data-source="tax_kpi" data-field="tips" data-row="0">—</span></div></div>
       <div class="gc-card"><div class="gc-label">Umsatzsteuer {{UST_AB_KURZ}}</div><div class="gc-big" data-draw="t-ust" data-source="tax_kpi" data-field="ust" data-row="0">—</div><div class="gc-sub">aus <span data-draw="t-rev-ust" data-source="tax_kpi" data-field="revenue_ust_period" data-row="0">—</span> Verkäufen</div></div>
       <div class="gc-card"><div class="gc-label">Vorsteuer abziehbar</div><div class="gc-big" data-draw="t-vst" data-source="tax_kpi" data-field="vorsteuer" data-row="0">—</div><div class="gc-sub">dazu <span data-draw="t-vpr" data-source="tax_kpi" data-field="vorsteuer_pruefen" data-row="0">—</span> unsicher (prüfen)</div></div>
       <div class="gc-card" data-draw="t-zl-card" data-source="tax_kpi"></div>
@@ -2192,7 +2193,7 @@ dash.calc('tax_quarters', {
 });
 dash.calc('tax_kpi', {
   title: 'Steuern und Gewinn gesamt',
-  description: 'Jahressummen {{STEUERJAHR}}: Umsatzsteuer ab Beginn der Regelbesteuerung, Vorsteuer, Zahllast und Gewinn.',
+  description: 'Jahressummen {{STEUERJAHR}}: Einnahmen brutto und netto, Umsatzsteuer ab Beginn der Regelbesteuerung, Vorsteuer, Zahllast und Gewinn.',
   inputs: ['tax_monthly', 'belege'],
   fn: (months, belege) => {
     const s = (k, f = () => true) => r2(d3.sum(months.filter(f), (m) => m[k]));
@@ -2200,7 +2201,8 @@ dash.calc('tax_kpi', {
     return [{
       belege: belege.length, ust: s('ust', tx), revenue_ust_period: s('revenue', tx), vorsteuer: s('vorsteuer', tx),
       vorsteuer_pruefen: s('vorsteuer_pruefen', tx), zahllast: s('zahllast', tx), zahllast_mit_pruefen: s('zahllast_mit_pruefen', tx),
-      gewinn: s('gewinn'), revenue_direct: s('revenue_direct'), revenue_est: s('revenue_est'), revenue: s('revenue'), belegkosten: s('belegkosten'),
+      gewinn: s('gewinn'), revenue_direct: s('revenue_direct'), revenue_whatnot: s('revenue_whatnot'), tips: s('tips'),
+      einnahmen_brutto: r2(s('revenue') + s('tips')), einnahmen_netto: r2(s('revenue_net') + s('tips')), revenue_est: s('revenue_est'), revenue: s('revenue'), belegkosten: s('belegkosten'),
     }];
   },
 });
@@ -2325,6 +2327,11 @@ document.querySelectorAll('[data-bel-filter]').forEach((b) => b.addEventListener
 document.getElementById('bel-search')?.addEventListener('input', refreshBelege);
 
 fieldDraw('t-direct', 'tax_kpi', (r) => F.eur(r.revenue_direct));
+fieldDraw('t-ein', 'tax_kpi', (r) => F.eur(r.einnahmen_brutto));
+fieldDraw('t-ein-netto', 'tax_kpi', (r) => F.eur(r.einnahmen_netto));
+fieldDraw('t-ein-wn', 'tax_kpi', (r) => F.eur(r.revenue_whatnot));
+fieldDraw('t-ein-dir', 'tax_kpi', (r) => F.eur(r.revenue_direct));
+fieldDraw('t-ein-tip', 'tax_kpi', (r) => F.eur(r.tips));
 dash.draw('t-nausgang', (el) => {
   const d = ready(el, 'ausgang');
   if (!d) return;
